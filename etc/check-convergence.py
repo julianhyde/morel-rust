@@ -84,13 +84,19 @@ SCRIPT_SUFFIXES = (".smli", ".sml", ".sml.out")
 # belongs in the divergence report, where it reads as work to do.
 ACCEPTED = {
     "relational.smli": (
-        839,
-        "tests added here and not yet in morel-java: an `on` condition "
-        "that reads the row the scan just produced where an outer value "
-        "has the same name, and a set operator whose plan says "
-        "`distinct` when the query did, both to be propagated to "
-        "morel-java; and `Sys.planEx` still prints the step list where "
-        "morel-java prints the tree.",
+        435,
+        "`Sys.plan` and `Sys.planEx` print morel-rust's own formats "
+        "(slot numbers; the step list where morel-java prints the "
+        "tree), the `set(\"mode\", ...)` sections around them, and "
+        "statements that only morel-rust has.",
+    ),
+    "simple.smli": (
+        260,
+        "statements that only morel-rust has: some on which morel-java "
+        "is wrong (`val SOME x :: y = option_list` fails to type-check; "
+        "a lexical error stops the script), and copies of comment tests "
+        "that the file has elsewhere; and `set(\"mode\", ...)` "
+        "sections.",
     ),
     "optimize.smli": (
         184,

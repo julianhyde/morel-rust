@@ -5208,7 +5208,7 @@ impl TypeResolver {
             // Validate key expression: if it's a record, check all fields;
             // if not a record, check that a label can be derived.
             if let ExprKind::Record(_, labeled_exprs, _) = &key_expr.kind {
-                Self::validate_record_fields(labeled_exprs, "group")?;
+                Self::validate_record_fields(labeled_exprs)?;
             } else if key_expr.implicit_label_opt().is_none() {
                 return Err(Error::Compile(
                     "cannot derive label for group expression".to_string(),
@@ -5220,7 +5220,7 @@ impl TypeResolver {
             // if not a record, check that a label can be derived.
             if let Some(compute) = compute_expr {
                 if let ExprKind::Record(_, labeled_exprs, _) = &compute.kind {
-                    Self::validate_record_fields(labeled_exprs, "compute")?;
+                    Self::validate_record_fields(labeled_exprs)?;
                 } else if compute.implicit_label_opt().is_none() {
                     return Err(Error::Compile(
                         "cannot derive label for compute expression"
@@ -5238,16 +5238,19 @@ impl TypeResolver {
     }
 
     /// Validates that all fields in a record have labels (either explicit or
-    /// derivable implicitly).
+    /// derivable implicitly). The error names the field's expression, as
+    /// morel-java's does: "cannot derive label for expression i + 1".
     fn validate_record_fields(
         labeled_exprs: &[LabeledExpr],
-        context: &str,
     ) -> Result<(), Error> {
         for labeled_expr in labeled_exprs {
             // Check if field has an explicit label or can derive one
             if labeled_expr.get_label().is_none() {
                 return Err(Error::Compile(
-                    format!("cannot derive label for {} expression", context),
+                    format!(
+                        "cannot derive label for expression {}",
+                        labeled_expr.expr
+                    ),
                     labeled_expr.expr.span.clone(),
                 ));
             }

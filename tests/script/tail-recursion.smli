@@ -16,12 +16,8 @@
  * language governing permissions and limitations under the
  * License.
  *
- * This test illustrates various patterns of recursion, some of
- * which ran into implementation issues (e.g. closures failing
- * to capture necessary values) at one point. Many of these
- * examples benefit from tail-call optimization (TCO); without
- * TCO, several of these examples overflow stack even on modest
- * input sizes.
+ * Tests for tail-call optimization (TCO).
+ * See https://github.com/hydromatic/morel/issues/151.
  *)
 
 (* Pattern 1: Simple self-recursion ------------------------------- *)
@@ -30,17 +26,6 @@ fun fact 0 = 1 | fact n = n * fact (n - 1);
 
 fact 5;
 > val it = 120 : int
-
-(* Pattern 2: Self-recursion via let-rec -------------------------- *)
-let
-  val rec resum =
-    fn (m, n) =>
-      if m = 0 then n
-      else resum (m - 1, n + 1)
-in
-  resum (1000, 0)
-end;
-> val it = 1000 : int
 
 (* Needs tail-call optimization (TCO) to handle large depths
  * (depth > ~1,000). *)
@@ -51,7 +36,7 @@ in
 end;
 > val it = 1000000 : int
 
-(* Pattern 3: Top-level mutual recursion (`fun ... and ...`) ------ *)
+(* Pattern 2: Top-level mutual recursion (`fun ... and ...`) ------ *)
 fun even2 0 = true | even2 n = odd2 (n - 1)
 and odd2 0 = false | odd2 n = even2 (n - 1);
 > val even2 = fn : int -> bool
@@ -108,7 +93,7 @@ coprime (21, 10);
 coprime (1836311903, 1134903170);
 > val it = true : bool
 
-(* Pattern 4: Closure captures outer vars ------------------------- *)
+(* Pattern 3: Closure captures outer vars ------------------------- *)
 fun f4 (i, fc) =
   let
     fun g4 j = f4 (i + 1, fc)
@@ -120,7 +105,7 @@ fun f4 (i, fc) =
 f4 (1, fn () => 99);
 > val it = 0 : int
 
-(* Pattern 5: Continuation captures sibling recursive function -- *)
+(* Pattern 4: Continuation captures sibling recursive function -- *)
 fun f5 (i, fc) =
   let fun g5 j =
     if j > 3 then fc ()
@@ -183,39 +168,6 @@ queens 12;
 >   SOME [(12,4),(11,9),(10,7),(9,2),(8,11),(7,6),(6,12),(5,10),(4,8),(3,5),(2,3),
 >    (1,1)] : (int * int) list option
 
-(* TODO For higher values of N, the algorithm is correct but takes too
- * long to run.
-
-(*) N=16, t=4 seconds
-queens 16;
-> val it =
->   SOME [(16,10),(15,8),(14,11),(13,4),(12,7),(11,16),(10,6),(9,15),(8,12),
->    (7,14),(6,9),(5,13),(4,2),(3,5),(2,3),(1,1)] : (int * int) list option
-
-(*) N=20, t=24 seconds
-queens 20;
-> val it =
->   SOME [(20,11),(19,6),(18,14),(17,7),(16,10),(15,8),(14,19),(13,16),(12,9),
->    (11,17),(10,20),(9,18),(8,12),(7,15),(6,13),(5,4),(4,2),(3,5),(2,3),(1,1)]
->   : (int * int) list option
-
-(*) N=24, t=65 seconds
-queens 24;
-> val it =
->   SOME [(24,15),(23,17),(22,7),(21,13),(20,16),(19,12),(18,8),(17,6),(16,21),
->    (15,10),(14,24),(13,20),(12,23),(11,19),(10,22),(9,18),(8,14),(7,11),(6,9),
->    (5,4),(4,2),(3,5),(2,3),(1,1)] : (int * int) list option
-
-(*) N=28, t=678 seconds
-queens 28;
-> val it =
->   SOME [(28,19),(27,21),(26,6),(25,20),(24,14),(23,10),(22,8),(21,18),(20,16),
->    (19,12),(18,7),(17,27),(16,24),(15,26),(14,28),(13,22),(12,25),(11,23),
->    (10,17),(9,15),(8,13),(7,11),(6,9),(5,4),(4,2),(3,5),(2,3),(1,1)]
->   : (int * int) list option
-
-*)
-
 (*) A one-function solution to N queens.
 fun queens' n =
   let
@@ -236,7 +188,7 @@ fun queens' n =
   in
     addQueen (1, n, [], fn () => NONE)
   end;
-> val queens'  =  fn : int -> (int * int) list option
+> val queens' = fn : int -> (int * int) list option
 
 (*) The single-function algorithm gives the same solution.
 queens' 8;

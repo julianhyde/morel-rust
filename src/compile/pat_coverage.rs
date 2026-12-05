@@ -570,6 +570,7 @@ fn visit_expr(
 
         ExprKind::Let(decls, body) => {
             for d in decls {
+                check_let_val(d, type_map, warnings);
                 visit_decl(d, type_map, warnings)?;
             }
             visit_expr(body, type_map, warnings)?;
@@ -653,6 +654,27 @@ fn visit_expr(
         }
     }
     Ok(())
+}
+
+/// Warns if the pattern of a `val` in a `let` does not match every value,
+/// as in `let val SOME x = e in x end`. The warning spans the pattern and
+/// the expression. A declaration at top level is not checked, as in
+/// morel-java.
+fn check_let_val(decl: &Decl, type_map: &TypeMap, warnings: &mut Vec<Warning>) {
+    if let DeclKind::Val(_, _, val_binds) = &decl.kind {
+        for vb in val_binds {
+            let matches = [Match {
+                pat: vb.pat.clone(),
+                expr: vb.expr.clone(),
+            }];
+            if !is_exhaustive(&matches, type_map) {
+                warnings.push(Warning {
+                    span: vb.pat.span.union(&vb.expr.span),
+                    message: "match nonexhaustive".to_string(),
+                });
+            }
+        }
+    }
 }
 
 /// Checks coverage of a match arm list and accumulates results.

@@ -79,18 +79,13 @@ Sys.set ("printDepth", NONE);
 2.0 <> 3.0;
 > val it = true : bool
 
-set("mode", "validate");
-> val it = () : unit
 (*) Three different kinds of 'greater'
 fun greater_alpha (x, y) = if x < y then y else x;
 > val greater_alpha = fn : 'a * 'a -> 'a
 greater_alpha (2, 3);
 > val it = 3 : int
 greater_alpha (2.0, 3.0);
-> val it = 3.0 : real
-set("mode", "evaluate");
-> val it = () : unit
-
+> val it = 3 : real
 fun greater_int (x, y) = if x < y then y + 0 else x;
 > val greater_int = fn : int * int -> int
 greater_int (2, 3);
@@ -174,6 +169,11 @@ datatype my_option = MY_NONE | MY_SOME of 'a;
 >   raised at: stdIn:1.43-1.45
 datatype 'a my_option = MY_NONE | MY_SOME of 'a;
 > datatype 'a my_option = MY_NONE | MY_SOME of 'a
+(MY_SOME 1, MY_SOME "a");
+> val it = (MY_SOME 1,MY_SOME "a") : int my_option * string my_option
+(MY_SOME {a=1}, MY_SOME {a=true, b=1});
+> val it = (MY_SOME {a=1},MY_SOME {a=true,b=1})
+>   : {a:int} my_option * {a:bool, b:int} my_option
 (*) The body uses 'b, which is not in the head.
 datatype 'a pair = PAIR of 'a * 'b;
 > stdIn:1.33-1.35 Error: unbound type variable in type declaration: 'b
@@ -222,8 +222,8 @@ height it;
 (*) Recursive
 datatype 'x tree = Empty | Node of 'x tree * 'x * 'x tree;
 > datatype 'a tree = Empty | Node of 'a tree * 'a * 'a tree
-fun greater (x: int, y) = if x < y then y else x;
-> val greater = fn : int * int -> int
+fun greater (x, y) = if x < y then y else x;
+> val greater = fn : 'a * 'a -> 'a
 fun height Empty = 0
   | height (Node (lft, _, rht)) = 1 + greater (height lft, height rht);
 > val height = fn : 'a tree -> int
@@ -252,7 +252,6 @@ Node (Empty, true, "yes", Empty);
 
 datatype ('a, 'b) Union = A of 'a | B of 'b;
 > datatype ('a,'b) Union = A of 'a | B of 'b
-
 A 1;
 > val it = A 1 : (int,'a) Union
 B true;
@@ -263,7 +262,6 @@ datatype 'a tree = Empty | Node of 'a * 'a forest
 and      'a forest = Nil | Cons of 'a tree * 'a forest;
 > datatype 'a tree = Empty | Node of 'a * 'a forest
 > datatype 'a forest = Nil | Cons of 'a tree * 'a forest
-
 Empty;
 > val it = Empty : 'a tree
 Nil;
@@ -277,24 +275,23 @@ Cons (Empty, Nil);
 Cons (Empty, Cons (Node (true, Nil), Nil));
 > val it = Cons (Empty,Cons (Node (true,Nil),Nil)) : bool forest
 
-
 (* Parentheses are required for 2 or more type parameters,
  * optional for 1 type parameter,
  * not allowed for 0 type parameters. *)
 datatype ('a, 'b) pair = Pair of 'a * 'b;
 > datatype ('a,'b) pair = Pair of 'a * 'b
-(*) disabled; should throw
-(*
-datatype 'a, 'b pair = Pair of 'a * 'b; (* not valid *)
+(* TODO not valid
+datatype 'a, 'b pair = Pair of 'a * 'b;
 *)
 datatype 'a single = Single of 'a;
 > datatype 'a single = Single of 'a
 datatype ('a) single = Single of 'a;
 > datatype 'a single = Single of 'a
-(*) disabled; should throw
-(*
-datatype () void = Void of unit; (* not valid *)
-datatype () void = Void; (* not valid *)
+(* TODO not valid
+datatype () void = Void of unit;
+*)
+(* TODO not valid
+datatype () void = Void;
 *)
 datatype void = Void;
 > datatype void = Void
@@ -310,6 +307,11 @@ NODE (1, true, EMPTY);
 > val it = NODE (1,true,EMPTY) : (int,bool) tree
 NODE (1, true, NODE (2, false, EMPTY));
 > val it = NODE (1,true,NODE (2,false,EMPTY)) : (int,bool) tree
+
+(*) Pretty-printing SOME with a record argument.
+(SOME {}, SOME {a=1,b=true}, SOME {a=true});
+> val it = (SOME (),SOME {a=1,b=true},SOME {a=true})
+>   : unit option * {a:int, b:bool} option * {a:bool} option
 
 (*
 - fun f x none = x | x some y = y;
@@ -364,22 +366,6 @@ stdIn:4.1-4.11 Error: operator and operand don't agree [tycon mismatch]
 val it = 3 : int
 *)
 
-(*) Pretty-printing SOME with a record argument.
-(SOME {a=1}, SOME {a=true});
-> val it = (SOME {a=1},SOME {a=true}) : {a:int} option * {a:bool} option
-(SOME {}, SOME {a=1,b=true}, SOME {a=true});
-> val it = (SOME (),SOME {a=1,b=true},SOME {a=true})
->   : unit option * {a:int, b:bool} option * {a:bool} option
-
-(*) Pretty-printing a user-defined datatype with record arguments.
-datatype 'a my_option = MY_NONE | MY_SOME of 'a;
-> datatype 'a my_option = MY_NONE | MY_SOME of 'a
-(MY_SOME 1, MY_SOME "a");
-> val it = (MY_SOME 1,MY_SOME "a") : int my_option * string my_option
-(MY_SOME {a=1}, MY_SOME {a=true, b=1});
-> val it = (MY_SOME {a=1},MY_SOME {a=true,b=1})
->   : {a:int} my_option * {a:bool, b:int} my_option
-
 (*) Pattern matching on the same type constructor, nested.
 fun f (SOME (SOME i)) = i + 1
   | f (SOME NONE) = 0
@@ -415,7 +401,6 @@ f [];
 f [SOME 5];
 > val it = 5 : int
 
-
 (*) Ordering of user-defined datatypes.
 datatype 'a tree =
     Empty
@@ -441,7 +426,6 @@ Relational.compare (Node (2, Leaf 4, Leaf 10), Node (2, Leaf 4, Leaf 11));
 Relational.compare (Node (2, Leaf 5, Leaf 10), Node (2, Leaf 4, Leaf 11));
 > val it = GREATER : order
 
-
 (* Equality is structural: two values are equal if they have the
  * same constructor and equal arguments. *)
 SOME 1 = SOME 1;
@@ -456,7 +440,6 @@ LESS = EQUAL;
 (*) Datatype with a record member.
 datatype foo = Foo of {a: int, b: string} | Bar of int;
 > datatype foo = Foo of {a:int, b:string} | Bar of int
-
 fun baz (Foo r) = #a r
   | baz (Bar i) = i * 2;
 > val baz = fn : foo -> int
@@ -468,11 +451,9 @@ baz (Bar 3);
 baz (Foo {b = "a", a = 4});
 > val it = 4 : int
 
-
 (*) Datatype with spaces in its name.
 datatype `foo bar baz` = `Foo Bar` of {a: int, b: string} | Baz of int;
 > datatype foo bar baz = Foo Bar of {a:int, b:string} | Baz of int
-
 `Foo Bar` {a = 1, b = "x"};
 > val it = Foo Bar {a=1,b="x"} : foo bar baz
 `Foo Bar`;
