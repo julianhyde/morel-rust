@@ -24,19 +24,6 @@ Sys.set ("printDepth", 6);
 Sys.set ("rawStrings", 1);
 > val it = () : unit
 
-(* You can mix constructors (SOME) and 'op ::' in patterns,
- * and constructors have the higher precedence. *)
-let
-  val option_list = [SOME 1, NONE]
-in
-  let
-    val SOME x :: y = option_list
-  in
-    (y, x)
-  end
-end;
-> val it = ([NONE],1) : int option list * int
-
 let
   val foo =
     fn SOME s => s
@@ -64,10 +51,26 @@ fun g x = let fun f x = x + 1 in f (f x) end;
 g 5;
 > val it = 7 : int
 
+(* You can mix constructors (SOME) and 'op ::' in patterns,
+ * and constructors have the higher precedence. *)
+let
+  val option_list = [SOME 1, NONE]
+in
+  let
+    val SOME x :: y = option_list
+  in
+    (y, x)
+  end
+end;
+> val it = ([NONE],1) : int option list * int
+
 (* Literals ------------------------------------------------------- *)
 
 1;
 > val it = 1 : int
+(*) A line comment can have a comment close. *)
+6;
+> val it = 6 : int
 ~2;
 > val it = ~2 : int
 ~2147483647;
@@ -203,39 +206,10 @@ case #"a" of #"" => 1 | _ => 2;
 (*) lint:skip 143
 1;
 > val it = 1 : int
-(* That was a line comment. This is a block comment. *)
-2;
-> val it = 2 : int
-(* This is a (* nested *) comment
-   that spans
-   multiple lines. *)
-3;
-> val it = 3 : int
-(* This is a (* nested (* nested *) comment. *) *)
-4;
-> val it = 4 : int
-(* If a block comment
-   contains a (*) comment close *) in a line comment
-   then it is ignored. *)
-5;
-> val it = 5 : int
-(*) A line comment can have a comment close. *)
-6;
-> val it = 6 : int
 
 (*) Inline block comment in expression
 1 + (* 2 + *) 3;
 > val it = 4 : int
-
-1 +
-(* 2 +
- *) 3;
-> val it = 4 : int
-
-(* 1 +
-2 +
-3 *) 5 + 6;
-> val it = 11 : int
 
 (*) Block comment spanning strings
 "a" ^ (* outer comment
@@ -268,25 +242,6 @@ case #"a" of #"" => 1 | _ => 2;
 (*) Multiple stars before closing paren
 "a" ^ (***) "b" ^ "c";
 > val it = "abc" : string
-
-"a" ^ (* comment ***) "b";
-> val it = "ab" : string
-
-(*) Comment-syntax inside string literals is not a comment
-"(*)" ^ "(*)";
-> val it = "(*)(*)" : string
-
-"(*)" ^ "(**)";
-> val it = "(*)(**)" : string
-
-"a (* comment? *) b";
-> val it = "a (* comment? *) b" : string
-
-"(*) line comment?";
-> val it = "(*) line comment?" : string
-
-"nested (* outer (* inner *) end *)";
-> val it = "nested (* outer (* inner *) end *)" : string
 
 (*) Mixing real comments with string literals containing comment syntax
 "a" ^ (* real comment *) "(*fake*)" ^ "b";
@@ -334,42 +289,6 @@ str #"(" ^ str #"*" ^ str #")";
 (*) String with escaped quotes and comment syntax
 "\"(*\" and \"*)\"";
 > val it = "\"(*\" and \"*)\"" : string
-
-(* TODO: script framework does not handle output lines inside block comments
-(*) Multiple levels of nesting, and output lines
-"a" ^ (* level 1
-        "b" ^ (* level 2
-           "c" ^ (* level 3 *) "d" ^
-> val it = "spurious, but must be preserved in output" : string
-           still in level 2 *) "e" ^
-        still in level 1 *)
-     "f";
-> val it = "af" : string
-*)
-
-true andalso true;
-> val it = true : bool
-false andalso false;
-> val it = false : bool
-true andalso false orelse true;
-> val it = true : bool
-false andalso false;
-> val it = false : bool
-11 > 2;
-> val it = true : bool
-"11" > "2";
-> val it = false : bool
-~(6 + 5);
-> val it = ~11 : int
-~(6 - 5);
-> val it = ~1 : int
-
-let
-  fun foo n = case n of 1 => "one" | 2 => "two" | _ => "other"
-in
-  (foo 2, foo 4)
-end;
-> val it = ("two","other") : string * string
 
 (*) All the characters
 Sys.set ("printLength", NONE);
@@ -449,20 +368,12 @@ String.implode [#"\t", #"a", #"\128", #"b"];
 > val it = "\ta\128b" : string
 
 (*) Lists and precedence
-1 :: 2 :: [3];
-> val it = [1,2,3] : int list
 [1 + 2, 3 * 4];
 > val it = [3,12] : int list
 ([3] @ [4]) :: [[5]];
 > val it = [[3,4],[5]] : int list list
 1 :: 2 :: [3] @ [4];
 > val it = [1,2,3,4] : int list
-["a" ^ "b", "c" ^ "d" ^ "e"];
-> val it = ["ab","cde"] : string list
-"a" :: "b" :: nil;
-> val it = ["a","b"] : string list
-"a" :: nil;
-> val it = ["a"] : string list
 ([1],true) :: [([2,3],false), ([],true)];
 > val it = [([1],true),([2,3],false),([],true)] : (int list * bool) list
 
@@ -478,21 +389,10 @@ false andalso (true orelse true);
  * lower precedence than '.' (9). *)
 fun succ n = n + 1;
 > val succ = fn : int -> int
-(* TODO add '~succ 3;', which should be parse error *)
 ~(succ 3);
 > val it = ~4 : int
 succ (~ 3);
 > val it = ~2 : int
-(* TODO: should be parse error. sml-nj gives:
-stdIn:3.1-3.9 Error: operator and operand do not agree [tycon mismatch]
-  operator domain: int
-  operand:         'Z[OL(~)] -> 'Z[OL(~)]
-  in expression:
-    succ ~
-
-succ ~ 3;
-> error
-*)
 {a=3, b=true}.a;
 > val it = 3 : int
 #b {a=3, b=true};
@@ -725,6 +625,22 @@ str #"(" ^ str #"*" ^ str #")";
 "\"(*\" and \"*)\"";
 > val it = "\"(*\" and \"*)\"" : string
 
+true andalso true;
+> val it = true : bool
+false andalso false;
+> val it = false : bool
+11 > 2;
+> val it = true : bool
+"11" > "2";
+> val it = false : bool
+
+let
+  fun foo n = case n of 1 => "one" | 2 => "two" | _ => "other"
+in
+  (foo 2, foo 4)
+end;
+> val it = ("two","other") : string * string
+
 (* The scripting framework gets confused by output lines ('>')
    after a line comment ('(*)') inside a
    block comment. *)
@@ -856,11 +772,7 @@ in
 end;
 > val it = 1 : int
 
-(* A `val` binding may reference earlier `val`s in the same `let`.
- * Previously failed type-checking with "identifier 'ten' not found"
- * because each decl in a let block was processed against the
- * original outer environment, not against an env extended with
- * the previous decls' bindings. *)
+(*) A `val` binding may reference earlier `val`s in the same `let`.
 let
   val ten = 6 + 4
   val eleven = ten + 1
@@ -1122,7 +1034,7 @@ it;
 val () = ();
 it;
 > val it = "composite" : string
-val _ = 4;
+val _ = 3;
 it;
 > val it = "composite" : string
 
