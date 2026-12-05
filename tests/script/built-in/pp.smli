@@ -93,6 +93,37 @@ PP.render (5,
   PP.fillSep [PP.text "a", PP.text "b", PP.text "c", PP.text "d"]);
 > val it = "a b c\nd" : string
 
+(*) `pack` packs as many documents onto each line as fit, joined by `glue`.
+val atoms = [PP.text "1,", PP.text "2,", PP.text "3,", PP.text "4,",
+  PP.text "5"];
+> val atoms = [-,-,-,-,-] : doc list
+PP.render (80, PP.align (PP.pack (PP.empty, atoms)));
+> val it = "1,2,3,4,5" : string
+PP.render (4, PP.align (PP.pack (PP.empty, atoms)));
+> val it = "1,2,\n3,4,\n5" : string
+
+(* `pack` treats each document as an indivisible unit, so a list of records
+ * wraps between records; `fillCat`, whose gap lets the following record
+ * break internally, splits `[c d]` instead. *)
+val r1 = PP.`group` (PP.brackets (PP.fillSep [PP.text "a", PP.text "b"]));
+> val r1 = - : doc
+val r2 = PP.`group` (PP.brackets (PP.fillSep [PP.text "c", PP.text "d"]));
+> val r2 = - : doc
+val r3 = PP.`group` (PP.brackets (PP.fillSep [PP.text "e", PP.text "f"]));
+> val r3 = - : doc
+val recs = [PP.beside (r1, PP.text ","), PP.beside (r2, PP.text ","), r3];
+> val recs = [-,-,-] : doc list
+PP.render (80, PP.align (PP.pack (PP.empty, recs)));
+> val it = "[a b],[c d],[e f]" : string
+PP.render (9, PP.align (PP.pack (PP.empty, recs)));
+> val it = "[a b],\n[c d],\n[e f]" : string
+PP.render (9, PP.align (PP.fillCat recs));
+> val it = "[a b],[c\nd],[e f]" : string
+
+(*) `pack` of no documents is empty.
+PP.render (80, PP.pack (PP.empty, []));
+> val it = "" : string
+
 (*) `punctuate` inserts a separator between documents.
 PP.render (80,
   PP.hcat (PP.punctuate (PP.text ", ",
@@ -129,37 +160,6 @@ PP.render (80,
   PP.`group` (PP.hcat [PP.text "a", PP.hardLine, PP.text "b", PP.line,
     PP.text "c"]));
 > val it = "a\nb\nc" : string
-
-(*) `pack` packs as many documents onto each line as fit, joined by `glue`.
-val atoms = [PP.text "1,", PP.text "2,", PP.text "3,", PP.text "4,",
-  PP.text "5"];
-> val atoms = [-,-,-,-,-] : doc list
-PP.render (80, PP.align (PP.pack (PP.empty, atoms)));
-> val it = "1,2,3,4,5" : string
-PP.render (4, PP.align (PP.pack (PP.empty, atoms)));
-> val it = "1,2,\n3,4,\n5" : string
-
-(* `pack` treats each document as an indivisible unit, so a list of records
- * wraps between records; `fillCat`, whose gap lets the following record
- * break internally, splits `[c d]` instead. *)
-val r1 = PP.`group` (PP.brackets (PP.fillSep [PP.text "a", PP.text "b"]));
-> val r1 = - : doc
-val r2 = PP.`group` (PP.brackets (PP.fillSep [PP.text "c", PP.text "d"]));
-> val r2 = - : doc
-val r3 = PP.`group` (PP.brackets (PP.fillSep [PP.text "e", PP.text "f"]));
-> val r3 = - : doc
-val recs = [PP.beside (r1, PP.text ","), PP.beside (r2, PP.text ","), r3];
-> val recs = [-,-,-] : doc list
-PP.render (80, PP.align (PP.pack (PP.empty, recs)));
-> val it = "[a b],[c d],[e f]" : string
-PP.render (9, PP.align (PP.pack (PP.empty, recs)));
-> val it = "[a b],\n[c d],\n[e f]" : string
-PP.render (9, PP.align (PP.fillCat recs));
-> val it = "[a b],[c\nd],[e f]" : string
-
-(*) `pack` of no documents is empty.
-PP.render (80, PP.pack (PP.empty, []));
-> val it = "" : string
 
 (* A group accounts for the text that a following group puts on this line
  * before that group breaks. Laying out `d1` flat would give "ab cdefefgh",
