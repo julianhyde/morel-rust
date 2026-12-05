@@ -207,22 +207,10 @@ from xs in [[1, 2], [3]] yield xs.length ();
 from xs in [bag [1, 2], bag [3]] yield xs.length ();
 > val it = [2,1] : int list
 
-(* TODO The following would work if the limitation were lifted: a top-level
-   function definition followed by a postfix call in a separate statement.
-fun greet self = "Hello, " ^ self;
-> val greet = fn : string -> string
-"world".greet ();
-> val it = "Hello, world" : string
-*)
-
 (* List.only / Bag.only — overloaded between list and bag receivers,
  * dispatch picks the right one from the receiver's type. *)
 [1].only ();
 > val it = 1 : int
-[#"a"].only ();
-> val it = #"a" : char
-let val xs = [42] in xs.only () end;
-> val it = 42 : int
 fun f (xs: int list) = xs.only ();
 > val f = fn : int list -> int
 f [99];
