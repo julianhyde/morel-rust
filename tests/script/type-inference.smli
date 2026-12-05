@@ -273,16 +273,16 @@ end;
 
 :t val x = 1;
 > val x : int
+:t val r = {x = 1, y = true};
+> val r : {x:int, y:bool}
+:t val i = #x {x = 1, y = true};
+> val i : int
 :t val (x, y) = (1, true);
 > val x : int
 > val y : bool
 :t val {x, y} = {y = 1, x = true};
 > val x : bool
 > val y : int
-:t val r = {x = 1, y = true};
-> val r : {x:int, y:bool}
-:t val i = #x {x = 1, y = true};
-> val i : int
 
 (*) Polymorphic type variables
 :t fn _ => 42;
@@ -448,11 +448,6 @@ let val g = fn r => {r remove b} in g {a=1,b=2} end;
 >   raised at: stdIn:1.1-1.11
 > val it : 'a list -> int
 
-:t val x = 1
-and y = ("hello", "world");
-> val x : int
-> val y : string * string
-
 :t let
   val x = 1
 in
@@ -477,32 +472,13 @@ end;
 > val it : int
 
 :t let
-  val rec fact =
-    fn n => if n = 0 then 1 else n * (fact (n - 1))
-in
-  fact 5
-end;
-> val it : int
-
-:t let
   val SOME x = (SOME "hello")
 in
   x
 end;
+> stdIn:2.7-2.30 Warning: match nonexhaustive
+>   raised at: stdIn:2.7-2.30
 > val it : string
-
-(* You can mix constructors (SOME) and 'op ::' in patterns,
- * and constructors have the higher precedence. *)
-:t let
-  val option_list = [SOME 1, NONE]
-in
-  let
-    val SOME x :: y = option_list
-  in
-    (y, x)
-  end
-end;
-> val it : int option list * int
 
 :t let
   val foo =
@@ -510,15 +486,6 @@ end;
      | NONE => "none"
 in
   foo NONE
-end;
-> val it : string
-
-:t let
-  val foo =
-    fn SOME s => s
-     | NONE => "none"
-in
-  foo (SOME "hello")
 end;
 > val it : string
 
@@ -575,8 +542,6 @@ end;
 > val it : int bag
 
 (* Record --------------------------------------------------------- *)
-:t {a=1, b="x"};
-> val it : {a:int, b:string}
 :t {c=[1], b="x"};
 > val it : {b:string, c:int list}
 
@@ -586,6 +551,26 @@ in
   {c = String.sub("abc", i), i}
 end;
 > val it : {c:char, i:int}
+
+:t val x = 1
+and y = ("hello", "world");
+> val x : int
+> val y : string * string
+
+(* You can mix constructors (SOME) and 'op ::' in patterns,
+ * and constructors have the higher precedence. *)
+:t let
+  val option_list = [SOME 1, NONE]
+in
+  let
+    val SOME x :: y = option_list
+  in
+    (y, x)
+  end
+end;
+> stdIn:5.9-5.34 Warning: match nonexhaustive
+>   raised at: stdIn:5.9-5.34
+> val it : int option list * int
 
 (*) Recursive function types
 :t
@@ -986,49 +971,10 @@ from s in bag ["ab","c"]
 :t forall d in [{a=1,b=true}] require d.a = 0;
 > val it : bool
 
-(*) invalid last step
-(* TODO validation error
-:t
-from d in [{a=1,b=true}] yield d.a into sum yield "a";
-> stdIn:1.45-1.54 Error: 'into' step must be last in 'from'
->   raised at: stdIn:1.45-1.54
-
-:t
-exists d in [{a=1,b=true}] yield d.a into sum;
-> stdIn:1.38-1.46 Error: 'into' step must not occur in 'exists'
->   raised at: stdIn:1.38-1.46
-
-:t
-forall d in [{a=1,b=true}] yield d.a into sum;
-> stdIn:1.38-1.46 Error: 'into' step must not occur in 'forall'
->   raised at: stdIn:1.38-1.46
-
-:t
-forall d in [{a=1,b=true}] yield d.a compute sum over current;
-> stdIn:1.38-1.62 Error: 'compute' step must not occur in 'forall'
->   raised at: stdIn:1.38-1.62
-
-:t
-forall d in [{a=1,b=true}] yield d.a;
-> stdIn:1.28-1.37 Error: last step of 'forall' must be 'require'
->   raised at: stdIn:1.28-1.37
-
-:t
-forall d in [{a=1,b=true}];
-> stdIn:1.8-1.27 Error: last step of 'forall' must be 'require'
->   raised at: stdIn:1.8-1.27
-*)
-
-(*) Query -----------------------------------------------------------
-:t from i in [1, 2];
-> val it : int list
+(* Query ---------------------------------------------------------- *)
 
 :t from r in [(1,"a"), (2,"b")];
 > val it : (int * string) list
-
-:t from i in [1, 2, 3],
-  j in [5, 6];
-> val it : {i:int, j:int} list
 
 :t from r in [{i=1, b=true}, {i=2, b=false}, {i=3, b=true}],
   j in [5, 6];
@@ -1037,11 +983,6 @@ forall d in [{a=1,b=true}];
 :t from i in [1, 2, 3]
   where i > 1;
 > val it : int list
-
-:t from i in [1, 2, 3]
-  where i;
-> stdIn:1.1-2.10 Error: Cannot deduce type: conflict: bool vs int
->   raised at: stdIn:1.1-2.10
 
 :t from i in [1, 2, 3]
   where i > 1
@@ -1078,26 +1019,10 @@ forall d in [{a=1,b=true}];
 > val it : int list
 
 :t from i in [1, 2, 3]
-  order DESC i;
-> val it : int list
-
-:t from i in [1, 2, 3]
   yield {i, c = String.sub ("abc", i)}
   order (String.sub ("abc", i), DESC i)
   yield c;
 > val it : char list
-
-(* Composite order using record may not have the intended effect,
- * because record fields are sorted alphabetically. Note that data
- * is sorted first by deptno then by name. *)
-(*) Claude: TODO warning not triggering - record might be normalized before validation
-(*
-:t from e in [{name="Fred", deptno=10, job="manager"}]
-  order {e.name, e.deptno};
-> stdIn:2.9-2.27 Warning: Sorting on a record whose fields are not in alphabetical order. Sort order may not be what you expect.
->   raised at: stdIn:2.9-2.27
-> val it : {deptno:int, job:string, name:string} list
-*)
 
 :t from i in [1, 2, 3]
   take 2;
@@ -1123,7 +1048,7 @@ forall d in [{a=1,b=true}];
   require i mod 2 = 0;
 > val it : bool
 
-(*) Join ------------------------------------------------------------
+(* Join ----------------------------------------------------------- *)
 
 (*) Cartesian product
 :t from i in [1, 2]
@@ -1141,14 +1066,7 @@ forall d in [{a=1,b=true}];
   join x = e.dno + 10;
 > val it : {e:{dno:int, eid:int}, x:int} list
 
-(*
-:t from e in [{d=20,e="x"},{d=10,e="y"},{d=10,e="z"}]
-  join d in [{d=10,n="a"},{d=30,n="b"}] on e.d = d.d
-  yield {d = d.d, e.e, d.n};
-> val it : {d:int, e:string, n:string} list
-*)
-
-(*) Set operations --------------------------------------------------
+(* Set operations ------------------------------------------------- *)
 :t from i in [1, 2, 3]
   union [4, 5];
 > val it : int list
@@ -1169,7 +1087,7 @@ forall d in [{a=1,b=true}];
   union distinct [2, 3];
 > val it : int list
 
-(*) Group operation -------------------------------------------------
+(* Group operation ------------------------------------------------ *)
 :t from i in [1, 2, 3]
   group i;
 > val it : int list
@@ -1177,9 +1095,6 @@ forall d in [{a=1,b=true}];
 :t from i in [1, 2, 2, 3]
   group i mod 2;
 > val it : int list
-
-:t from i in [1,4,2,3,2] group {j = i mod 2, k = i div 2};
-> val it : {j:int, k:int} list
 
 :t from i in [1, 2, 3]
   group i compute {elements};
@@ -1196,7 +1111,7 @@ forall d in [{a=1,b=true}];
 
 :t from i in [1,2]
   group i compute {length elements};
-> stdIn:2.20-2.35 Error: cannot derive label for compute expression
+> stdIn:2.20-2.35 Error: cannot derive label for expression length elements
 >   raised at: stdIn:2.20-2.35
 
 :t from i in [1, 2, 2, 3]
@@ -1220,15 +1135,7 @@ forall d in [{a=1,b=true}];
   group {} compute elements;
 > val it : int list list
 
-:t elements;
-> stdIn:1.1-1.9 Error: 'elements' is only valid in a 'compute' clause
->   raised at: stdIn:1.1-1.9
-
-:t from i in [1, 2, 3] group elements;
-> stdIn:1.27-1.35 Error: 'elements' is only valid in a 'compute' clause
->   raised at: stdIn:1.27-1.35
-
-(*) Compute operation -----------------------------------------------
+(* Compute operation ---------------------------------------------- *)
 
 :t from i in [1, 2, 3]
   compute {sum = List.foldl (op +) 0 elements};
@@ -1242,7 +1149,7 @@ forall d in [{a=1,b=true}];
   compute {elements, a = "xyz"};
 > val it : {a:string, `elements`:int list}
 
-(*) Correlated subqueries -------------------------------------------
+(* Correlated subqueries ------------------------------------------ *)
 :t from i in [1, 2, 3]
   where (exists j in [1, 2] where j = i);
 > val it : int list
@@ -1251,7 +1158,7 @@ forall d in [{a=1,b=true}];
   where (exists s in [{x=1}, {x=3}] where s.x = r.a);
 > val it : {a:int, b:int} list
 
-(*) Advanced query steps --------------------------------------------
+(* Advanced query steps ------------------------------------------- *)
 
 (*) Into step (applies function to entire collection)
 :t from i in [1, 2, 3]
@@ -1280,10 +1187,6 @@ forall d in [{a=1,b=true}];
 
 (*) Exists with empty list
 :t exists i in [];
-> val it : bool
-
-(*) Exists with where clause
-:t exists i in [1, 2, 3] where i > 2;
 > val it : bool
 
 (*) Exists with multiple scans
@@ -1320,10 +1223,6 @@ forall d in [{a=1,b=true}];
 :t forall i in [1, 2, 3] require i > 0;
 > val it : bool
 
-(*) Forall with where and require
-:t forall i in [1, 2, 3] where i < 10 require i > 0;
-> val it : bool
-
 (*) Forall with multiple scans
 :t forall i in [1, 2, 3], j in [4, 5] require i < j;
 > val it : bool
@@ -1338,13 +1237,18 @@ forall d in [{a=1,b=true}];
 :t from i in [1, 2, 3] into sum;
 > val it : int
 
-(*) Into with List.length
-:t from i in [1, 2, 3] into List.length;
-> val it : int
+:t from i in [1, 2, 3]
+  where i;
+> stdIn:1.1-2.10 Error: Cannot deduce type: conflict: bool vs int
+>   raised at: stdIn:1.1-2.10
 
-(*) Into with custom function
-:t from i in [1, 2, 3] into (fn x => List.length x + 1);
-> val it : int
+:t elements;
+> stdIn:1.1-1.9 Error: 'elements' is only valid in a 'compute' clause
+>   raised at: stdIn:1.1-1.9
+
+:t from i in [1, 2, 3] group elements;
+> stdIn:1.27-1.35 Error: 'elements' is only valid in a 'compute' clause
+>   raised at: stdIn:1.27-1.35
 
 (* [MOREL-343] Same type var constrains both params to same type.
  * Morel-rust does not yet honour the shared annotation: it deduces

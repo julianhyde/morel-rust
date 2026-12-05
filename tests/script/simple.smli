@@ -62,6 +62,8 @@ in
     (y, x)
   end
 end;
+> stdIn:5.9-5.34 Warning: match nonexhaustive
+>   raised at: stdIn:5.9-5.34
 > val it = ([NONE],1) : int option list * int
 
 (* Literals ------------------------------------------------------- *)
