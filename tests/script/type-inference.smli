@@ -571,7 +571,7 @@ end;
 
 :t bag [1, 2];
 > val it : int bag
-:t Bag.concat [bag [1, 2], bag.nil];
+:t Bag.concat [bag [1, 2], Bag.nil];
 > val it : int bag
 
 (* Record --------------------------------------------------------- *)

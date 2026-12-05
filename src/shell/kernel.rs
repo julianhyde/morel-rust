@@ -1139,6 +1139,19 @@ impl Kernel {
             .borrow_mut()
             .deduce_type_inner(node, &runtime_bindings)?;
 
+        // Some errors are found only when the statement is translated
+        // to core, such as a reference to a field of a value that is
+        // not a record; report them as evaluating the statement would.
+        let line_width = self.config.line_width.unwrap_or(79) as usize;
+        if let Some((msg, span)) =
+            resolver::resolve_errors(&resolved, line_width).first()
+        {
+            return Ok(format!(
+                "{} Error: {}\n  raised at: {}\n",
+                span, msg, span
+            ));
+        }
+
         // For now, just unparse the node back to a string. In a full
         // implementation, this would actually evaluate the expression.
         let mut type_string = String::new();

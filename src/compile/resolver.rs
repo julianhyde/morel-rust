@@ -94,6 +94,21 @@ pub fn resolve_with_session_fns(
     (decl, errors)
 }
 
+/// Returns the errors that translating a statement to core finds, such
+/// as a reference to a field of a value that is not a record
+/// (`bag.nil`). Type inference does not find these, so `:t`, which does
+/// not evaluate the statement, calls this to report them as evaluating
+/// it would.
+pub fn resolve_errors(
+    resolved: &Resolved,
+    line_width: usize,
+) -> Vec<(String, Span)> {
+    let resolver =
+        Resolver::new(&resolved.type_map, resolved.base_line, line_width);
+    resolver.resolve_decl(&resolved.decl);
+    resolver.errors.into_inner()
+}
+
 /// Same as [`resolve_with_session_fns`], but additionally accepts
 /// a parallel `rec_session_fns` map of pre-expander fn bodies for
 /// Phase 2 of recursive predicate inversion.
