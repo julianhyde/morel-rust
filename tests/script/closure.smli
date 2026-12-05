@@ -35,7 +35,7 @@ in
 end;
 > val it = 7 : int
 
-(*) 2. Factorial. A basic recursive function
+(*) Simple factorial function
 let
   fun fact n =
     if n = 0 then 1 else n * fact (n - 1)
@@ -44,7 +44,7 @@ in
 end;
 > val it = 120 : int
 
-(*) 2.1. Factorial using parallel functions
+(*) Similar, but using parallel functions
 let
   fun fact 0 = 1
     | fact n = n * fact (n - 1)
@@ -53,7 +53,7 @@ in
 end;
 > val it = 120 : int
 
-(*) 2.2. Factorial using 'case'
+(*) Similar, but using 'case'
 let
   fun fact n =
     case n
@@ -64,7 +64,7 @@ in
 end;
 > val it = 120 : int
 
-(*) 2.3. Factorial using 'val rec'
+(*) Similar, but 'val rec'
 let
   val rec fact =
     fn n =>
