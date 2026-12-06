@@ -390,6 +390,16 @@ impl Session {
         }
     }
 
+    /// Binds a name to a type, as a statement that declares a value of
+    /// that type would. [`crate::shell::Kernel::bind_data_set`] binds
+    /// the value.
+    // Used by the script tests, which bind data sets; the binary does not.
+    #[allow(dead_code)]
+    pub fn bind_type(&mut self, name: &str, type_: Type) {
+        self.type_bindings.insert(name.to_string(), (type_, false));
+        self.rebuild_type_env();
+    }
+
     /// Rebuilds the type environment from the accumulated bindings,
     /// keeping the built-ins as the base.
     fn rebuild_type_env(&mut self) {

@@ -24,15 +24,34 @@ use std::fs::{self};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+/// A function that prepares a [Kernel] before a script runs.
+type Setup = Box<dyn Fn(&mut Kernel)>;
+
 /// Test runner for script files, equivalent to Java ScriptTest.
 pub struct ScriptTest {
     config: SessionConfig,
+    /// Prepares the kernel before the script runs; the script tests use
+    /// it to bind the data sets that morel-java's harness binds.
+    setup: Option<Setup>,
 }
 
 impl ScriptTest {
     /// Creates a ScriptTest.
     pub fn new(config: SessionConfig) -> Self {
-        Self { config }
+        Self {
+            config,
+            setup: None,
+        }
+    }
+
+    /// Returns this test with a function that prepares the kernel before
+    /// the script runs.
+    #[must_use]
+    // Used by the script tests, which bind data sets; the binary does not.
+    #[allow(dead_code)]
+    pub fn with_setup(mut self, setup: impl Fn(&mut Kernel) + 'static) -> Self {
+        self.setup = Some(Box::new(setup));
+        self
     }
 
     /// Gets the test directory.
@@ -114,6 +133,9 @@ impl ScriptTest {
 
         // Apply session config (script directory, etc.)
         shell.apply_session_config(&session_config);
+        if let Some(setup) = &self.setup {
+            setup(&mut shell);
+        }
 
         // Bind `tpcds` to the data set's files before the script, printing
         // nothing, as morel-java's prelude does.

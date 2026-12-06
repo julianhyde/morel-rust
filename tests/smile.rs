@@ -15,6 +15,8 @@
 // language governing permissions and limitations under the
 // License.
 
+mod foodmart;
+
 use morel::compile::rel_translator::take_shadow;
 use morel::shell::ScriptTest;
 use std::env;
@@ -65,7 +67,11 @@ fn run_script_with(file_name: &str, stack_size: Option<usize>) {
             resume_unwind(panic);
         }
     } else {
-        ScriptTest::default().run(file_name).expect("should work");
+        let mut script_test = ScriptTest::default();
+        if foodmart::binds_data_sets(file_name) {
+            script_test = script_test.with_setup(foodmart::bind);
+        }
+        script_test.run(file_name).expect("should work");
         // The shadow built a tree for every query the script compiled.
         // A tree that fails an invariant is a finding whichever
         // implementation is wrong, and it would otherwise go

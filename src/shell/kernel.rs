@@ -30,14 +30,14 @@ use crate::compile::resolver;
 use crate::compile::span::Span;
 use crate::compile::type_env::{Binding, EmptyTypeEnv, FunTypeEnv, TypeEnv};
 use crate::compile::type_resolver::Resolved;
-use crate::compile::types::{PrimitiveType, Type};
+use crate::compile::types::{Label, PrimitiveType, Type};
 use crate::compile::{compiler, inliner, rel_lowerer, rel_rules};
 use crate::eval::big_int::BigInt;
 use crate::eval::code::Effect;
 use crate::eval::link_table::LinkTable;
 use crate::eval::session::Config as SessionConfig;
 use crate::eval::session::Session;
-use crate::eval::val::Val;
+use crate::eval::val::{Relation, Val};
 use crate::shell::ShellResult;
 use crate::shell::config::Config;
 use crate::shell::error::Error;
@@ -47,7 +47,7 @@ use crate::shell::utils::strip_prefix;
 use crate::syntax::ast::Statement;
 use crate::syntax::parser;
 use std::cell::{Ref, RefCell};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::env::current_dir;
 use std::fmt::{self, Debug, Display, Formatter};
 use std::fs;
@@ -485,6 +485,14 @@ pub struct Kernel {
     use_depth: i32,
 }
 
+/// A table of a data set that [`Kernel::bind_data_set`] binds: its name,
+/// the type of its rows, and a function that returns its rows.
+pub struct DataSetTable {
+    pub name: String,
+    pub row_type: Type,
+    pub rows: Box<dyn Fn() -> Vec<Val>>,
+}
+
 /// Simple environment for storing bindings.
 #[derive(Clone, Debug)]
 pub struct Environment {
@@ -905,6 +913,33 @@ impl Kernel {
         if let Some(dir) = &config.directory {
             session.config.directory = Some(dir.clone());
         }
+    }
+
+    /// Binds `name` to a data set: a record with a field for each table,
+    /// a bag of rows that are read the first time they are needed. The
+    /// script tests bind `foodmart` this way.
+    // Used by the script tests, which bind data sets; the binary does not.
+    #[allow(dead_code)]
+    pub fn bind_data_set(&mut self, name: &str, mut tables: Vec<DataSetTable>) {
+        tables.sort_by(|a, b| a.name.cmp(&b.name));
+        let fields: BTreeMap<Label, Rc<Type>> = tables
+            .iter()
+            .map(|table| {
+                (
+                    Label::String(table.name.clone()),
+                    Rc::new(Type::Bag(Rc::new(table.row_type.clone()))),
+                )
+            })
+            .collect();
+        let values: Vec<Val> = tables
+            .into_iter()
+            .map(|table| Val::Relation(Rc::new(Relation::new(table.rows))))
+            .collect();
+        self.session
+            .borrow_mut()
+            .bind_type(name, Type::Record(false, fields));
+        self.environment
+            .bind(name.to_string(), &Val::List(Rc::new(values)));
     }
 
     /// Returns the value of a binding in the environment, if it exists.
