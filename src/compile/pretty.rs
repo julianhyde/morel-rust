@@ -320,7 +320,7 @@ impl Pretty {
         match current_type {
             // lint: sort until '#}' where '##Type::'
             Type::Bag(element_type) => {
-                if matches!(value, Val::File(_)) {
+                if matches!(value, Val::File(_) | Val::Relation(_)) {
                     text(RELATION)
                 } else {
                     self.seq_doc(
@@ -345,7 +345,7 @@ impl Pretty {
                 // A data file appearing as a directory entry stays as
                 // `Val::File`; render it as `<relation>` rather than
                 // eagerly materialising every row.
-                if matches!(value, Val::File(_)) {
+                if matches!(value, Val::File(_) | Val::Relation(_)) {
                     text(RELATION)
                 } else {
                     self.seq_doc(

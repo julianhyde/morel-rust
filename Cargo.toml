@@ -117,3 +117,6 @@ wildcard_imports = "deny"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rustyline = { version = "18.0.1", features = ["with-file-history"] }
 termbg = "0.6.2"
+
+[dev-dependencies]
+foodmart-data = "0.6.1"

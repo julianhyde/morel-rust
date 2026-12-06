@@ -31,6 +31,7 @@ use crate::eval::order::Order;
 use crate::eval::real::Real;
 use crate::shell::kernel::MorelError;
 use crate::syntax::parser;
+use std::cell::OnceCell;
 use std::fmt::{self, Display, Formatter};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -209,6 +210,12 @@ pub enum Val {
     /// type-resolver. See [`crate::eval::file::File`].
     File(Rc<file::File>),
 
+    /// A foreign relation: a collection whose rows come from outside the
+    /// session, such as a table of the `foodmart` data set. It behaves as
+    /// its rows everywhere, but prints as `<relation>`, and its rows are
+    /// read the first time they are needed.
+    Relation(Rc<Relation>),
+
     /// A pretty-printer document, the value of the abstract `PP.doc`
     /// type. Built by the `PP` structure's combinators and laid out by
     /// `PP.render`. Wrapped in `Rc` for cheap cloning; compared by
@@ -241,6 +248,36 @@ impl PartialEq for ClosureData {
 }
 
 // REVIEW Should we use `Into` or `From` traits?
+/// The rows of a [`Val::Relation`], read the first time they are
+/// needed and kept.
+pub struct Relation {
+    rows: OnceCell<Rc<Vec<Val>>>,
+    load: Box<dyn Fn() -> Vec<Val>>,
+}
+
+impl Relation {
+    /// Creates a relation whose rows `load` returns.
+    // Used by the script tests, which bind data sets; the binary does not.
+    #[allow(dead_code)]
+    pub fn new(load: impl Fn() -> Vec<Val> + 'static) -> Self {
+        Self {
+            rows: OnceCell::new(),
+            load: Box::new(load),
+        }
+    }
+
+    /// Returns the rows, reading them if this is the first time.
+    pub fn rows(&self) -> &Rc<Vec<Val>> {
+        self.rows.get_or_init(|| Rc::new((self.load)()))
+    }
+}
+
+impl fmt::Debug for Relation {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "<relation>")
+    }
+}
+
 impl Val {
     /// Returns the `slot`th field if this value is a list.
     /// (Instances of tuple and record types are represented as lists.)
@@ -301,6 +338,7 @@ impl Val {
     pub(crate) fn expect_list(&self) -> &[Val] {
         match self {
             Val::List(list) => list,
+            Val::Relation(relation) => relation.rows(),
             _ => panic!("Expected list"),
         }
     }
@@ -551,6 +589,7 @@ impl Display for Val {
                 write!(f, "{}", Real::to_string(*r))
             }
             Val::RecCell(_) => write!(f, "fn"),
+            Val::Relation(_) => write!(f, "<relation>"),
             Val::Some(v) => write!(f, "SOME {}", v),
             Val::String(s) => write!(f, "\"{}\"", parser::string_to_string(s)),
             Val::Time(t) => {
@@ -620,6 +659,11 @@ impl PartialEq for Val {
             (Val::Word(a), Val::Word(b)) => a == b,
             (Val::String(a), Val::String(b)) => a == b,
             (Val::List(a), Val::List(b)) => a == b,
+            (Val::Relation(a), Val::Relation(b)) => {
+                Rc::ptr_eq(a, b) || a.rows() == b.rows()
+            }
+            (Val::Relation(a), Val::List(b))
+            | (Val::List(b), Val::Relation(a)) => a.rows() == b,
             (Val::Fn(a), Val::Fn(b)) => a == b,
             (Val::Some(a), Val::Some(b)) => a == b,
             (Val::Inl(a), Val::Inl(b)) => a == b,
@@ -692,6 +736,11 @@ impl Hash for Val {
             Val::List(vs) => {
                 7.hash(state);
                 vs.hash(state);
+            }
+            // As a list of the same rows, which it equals.
+            Val::Relation(relation) => {
+                7.hash(state);
+                relation.rows().hash(state);
             }
             Val::Fn(f) => {
                 8.hash(state);
