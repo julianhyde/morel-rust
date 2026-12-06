@@ -383,8 +383,8 @@ let val g = fn r => {r remove b} in g {a=1,b=2} end;
 (*) Incomplete record type
 (* TODO
 :t fn (e, job) => e.job = job;
-> stdIn:1.29 Error: unresolved flex record (can't tell what fields there are besides #job)
->   raised at: stdIn:1.29
+> stdIn:1.16 Error: unresolved flex record (can't tell what fields there are besides #job)
+>   raised at: stdIn:1.16
 *)
 
 (* A bare record selector cannot determine the record type either, and
@@ -571,6 +571,11 @@ end;
 > stdIn:5.9-5.34 Warning: match nonexhaustive
 >   raised at: stdIn:5.9-5.34
 > val it : int option list * int
+
+(*) Cannot be typed, since the parameter f is in a monomorphic position
+:t fn f => (f true, f 0);
+> stdIn:1.1-1.22 Error: Cannot deduce type: conflict: int vs bool
+>   raised at: stdIn:1.1-1.22
 
 (*) Recursive function types
 :t
