@@ -376,8 +376,6 @@ val inst overAgg = fn list => if List.length list < 0 then "" else "list";
 from i in [1, 2, 3]
   compute overAgg over i;
 > val it = "list" : string
-set("mode", "validate");
-> val it = () : unit
 from i in bag [1, 2, 3]
   compute overAgg over i;
 > val it = "bag" : string
@@ -506,8 +504,6 @@ from i in [1, 2, 3] into overAgg;
 (*) overAgg into, selects bag variant in bag context
 from i in bag [1, 2, 3] into overAgg;
 > val it = "bag" : string
-set("mode", "evaluate");
-> val it = () : unit
 
 (*) Non-overloaded aggregates adapt via into
 from i in [1, 2, 3] into List.hd;
