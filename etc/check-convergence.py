@@ -87,16 +87,14 @@ ACCEPTED = {
         435,
         "`Sys.plan` and `Sys.planEx` print morel-rust's own formats "
         "(slot numbers; the step list where morel-java prints the "
-        "tree), the `set(\"mode\", ...)` sections around them, and "
-        "statements that only morel-rust has.",
+        "tree), and statements that only morel-rust has.",
     ),
     "simple.smli": (
         260,
         "statements that only morel-rust has: some on which morel-java "
         "is wrong (`val SOME x :: y = option_list` fails to type-check; "
         "a lexical error stops the script), and copies of comment tests "
-        "that the file has elsewhere; and `set(\"mode\", ...)` "
-        "sections.",
+        "that the file has elsewhere.",
     ),
     "optimize.smli": (
         184,
@@ -215,11 +213,42 @@ def strip_port_only(content, where):
     return "".join(out)
 
 
+# The expected output of a statement that calls `Sys.plan` or
+# `Sys.planEx` is each implementation's own description of how it
+# evaluates the statement before it, so it is removed from both sides
+# before they are compared: plan text is never divergence. The
+# statement itself still counts.
+PLAN_CALL = re.compile(r"\bSys\.plan(Ex)?\b")
+# A line comment, `(*)` to the end of the line, then a block comment.
+COMMENT = re.compile(r"\(\*\)[^\n]*|\(\*.*?\*\)", re.DOTALL)
+
+
+def strip_plans(content):
+    """Removes the expected output of each `Sys.plan` or `Sys.planEx`
+    statement from a script's content."""
+    out = []
+    statement = []
+    dropping = False
+    for line in content.splitlines(keepends=True):
+        if line.startswith(">"):
+            if not dropping and statement:
+                dropping = bool(
+                    PLAN_CALL.search(COMMENT.sub("", "".join(statement))))
+                statement = []
+            if dropping:
+                continue
+        else:
+            dropping = False
+            statement.append(line)
+        out.append(line)
+    return "".join(out)
+
+
 def diff_lines(a, b):
     """Number of differing lines between two file contents (added + removed,
     ignoring the unified-diff header lines)."""
-    a_lines = a.splitlines(keepends=True)
-    b_lines = b.splitlines(keepends=True)
+    a_lines = strip_plans(a).splitlines(keepends=True)
+    b_lines = strip_plans(b).splitlines(keepends=True)
     n = 0
     for line in difflib.unified_diff(a_lines, b_lines, n=0):
         if line.startswith(("+++", "---", "@@")):
