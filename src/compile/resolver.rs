@@ -2623,29 +2623,34 @@ impl<'a> Resolver<'a> {
                     _ => self.call2(t, BuiltInFunction::GGe, &span, a0, a1),
                 }
             }
-            ExprKind::Identifier(name)
-                if let Some(inst) = expr
-                    .id
-                    .and_then(|id| self.type_map.overload_choices.get(&id)) =>
+            // The guards below test, and each arm then looks up, the
+            // same thing: `if let` guards need a later toolchain than
+            // `rust-version`.
+            ExprKind::Identifier(_)
+                if self.overload_choice(expr.id).is_some() =>
             {
                 // A use of a user overload whose argument type chose one
                 // of its instances.
-                let _ = name;
+                let inst = self.overload_choice(expr.id).unwrap();
                 CoreExpr::Identifier(t, inst.clone())
             }
             ExprKind::Identifier(name)
-                if let Some((param, _)) =
-                    self.dictionary_params.borrow().get(name) =>
+                if self.dictionary_params.borrow().contains_key(name) =>
             {
                 // A use of an overloaded name at an abstract type, inside
                 // a value with a qualified type: the instance is the
                 // dictionary the value was given.
-                CoreExpr::Identifier(t, param.clone())
+                let param = self.dictionary_params.borrow()[name].0.clone();
+                CoreExpr::Identifier(t, param)
             }
             ExprKind::Identifier(name)
-                if let Some(dicts) =
-                    expr.id.and_then(|id| self.dictionary_args(id)) =>
+                if expr
+                    .id
+                    .and_then(|id| self.dictionary_args(id))
+                    .is_some() =>
             {
+                let dicts =
+                    expr.id.and_then(|id| self.dictionary_args(id)).unwrap();
                 // A use of a value with a qualified type: it takes the
                 // instances of its predicates as arguments, one at a
                 // time, before its own.
@@ -4477,6 +4482,12 @@ impl<'a> Resolver<'a> {
     /// each predicate, the instance the use's type chose, or, inside
     /// another qualified value, that value's dictionary. Returns `None`
     /// if the node is not such a use, or a dictionary is not to be had.
+    /// Returns the instance of a user overload that the argument's type
+    /// chose at the use whose id is `id`, if any.
+    fn overload_choice(&self, id: Option<i32>) -> Option<&String> {
+        id.and_then(|id| self.type_map.overload_choices.get(&id))
+    }
+
     fn dictionary_args(&self, id: i32) -> Option<Vec<CoreExpr>> {
         let uses = self.type_map.qualified_uses.get(&id)?;
         uses.iter()
