@@ -3431,6 +3431,10 @@ from e in emps
 > stdIn:4.3-4.11 Error: 'into' step must be last in 'from'
 >   raised at: stdIn:4.3-4.11
 
+(*) Empty from
+from;
+> val it = [()] : unit list
+
 (*) Empty from with where
 from where true;
 > val it = [()] : unit list
